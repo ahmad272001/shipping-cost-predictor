@@ -2,3 +2,7 @@ flask
 pandas
 joblib
 openpyxl
+scikit-learn
+numpy
+scipy
+gunicorn
