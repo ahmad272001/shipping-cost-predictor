@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Form</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #0056b3;
+        }
+        
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .response {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .response.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .response.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Enter Sign Details for Prediction</h1>
+        <form id="predictionForm">
+            <div class="form-group">
+                <label for="sign_type_broad_category">Sign Type:</label>
+                <input type="text" id="sign_type_broad_category" name="Sign Type Broad Category" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sign_width">Sign Width (inches):</label>
+                <input type="number" id="sign_width" name="Sign Width (in)" step="any" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sign_height">Sign Height (inches):</label>
+                <input type="number" id="sign_height" name="Sign Height (in)" step="any" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sign_depth">Sign Depth (inches):</label>
+                <input type="number" id="sign_depth" name="Sign Depth (in)" step="any" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sign_area">Sign Area (sq.ft):</label>
+                <input type="number" id="sign_area" name="Sign Area (sq.ft)" step="any" required>
+            </div>
+
+            <button type="submit" id="predictBtn">Predict</button>
+        </form>
+        
+        <div class="loading" id="loading">Processing prediction...</div>
+        <div class="response" id="response"></div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const form = e.target;
+            const submitBtn = document.getElementById('predictBtn');
+            const loading = document.getElementById('loading');
+            const response = document.getElementById('response');
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            response.style.display = 'none';
+            
+            try {
+                const formData = new FormData(form);
+                const response_data = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response_data.ok) {
+                    const result = await response_data.json();
+                    response.textContent = `Predicted Shipping Cost: $${result.prediction}`;
+                    response.className = 'response success';
+                    response.style.display = 'block';
+                } else {
+                    throw new Error('Prediction failed');
+                }
+            } catch (error) {
+                response.textContent = 'Error: Unable to get prediction. Please try again.';
+                response.className = 'response error';
+                response.style.display = 'block';
+            } finally {
+                // Reset loading state
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
