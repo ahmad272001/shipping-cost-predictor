@@ -1,24 +1,27 @@
 from flask import Flask, request, render_template, jsonify
-import joblib
-import pandas as pd
-import openpyxl
+import joblib, pandas as pd, openpyxl, os
 
 app = Flask(__name__)
 
-# Load the best KNN model and scaler
-model_knn = joblib.load('best_model_knn.joblib')
-scaler = joblib.load('scaler.joblib')
+model_knn = None
+scaler = None
+train_column_names = None
 
-# Load the columns used during training
-train_column_names = joblib.load('train_column_names.joblib')
+def load_models():
+    global model_knn, scaler, train_column_names
+    if model_knn is None:
+        model_knn = joblib.load('best_model_knn.joblib')
+        scaler = joblib.load('scaler.joblib')
+        train_column_names = joblib.load('train_column_names.joblib')
 
 @app.route('/')
 def home():
-    return render_template('index.html')  # HTML form to enter new data
+    return render_template('index.html')
 
 @app.route('/predict', methods=['POST'])
 def predict():
-    # Get data from the form
+    load_models()  # load models on first request
+    
     input_data = {
         'Sign Type Broad Category': request.form['Sign Type Broad Category'],
         'Sign Width (in)': request.form['Sign Width (in)'],
@@ -27,40 +30,31 @@ def predict():
         'Sign Area (sq.ft)': request.form['Sign Area (sq.ft)']
     }
 
-    # Convert input data to a pandas DataFrame for prediction
     X_new = pd.DataFrame([input_data])
-
-    # One-hot encode the categorical variable 'Sign Type Broad Category'
     new_data_encoded_rf = pd.get_dummies(X_new, columns=['Sign Type Broad Category'])
 
-    # Ensure the new data has the same columns as the training data
     missing_cols = set(train_column_names) - set(new_data_encoded_rf.columns)
     for col in missing_cols:
-        new_data_encoded_rf[col] = 0  # Add missing columns with value 0
+        new_data_encoded_rf[col] = 0
+    new_data_encoded_rf = new_data_encoded_rf[train_column_names]
 
-    new_data_encoded_rf = new_data_encoded_rf[train_column_names]  # Reorder columns to match training set
-
-    # Apply scaling using the previously fitted scaler
     new_data_scaled_rf = scaler.transform(new_data_encoded_rf)
-
-    # Make prediction using the KNN model
     prediction = model_knn.predict(new_data_scaled_rf)
+    
+    # Round prediction to 2 decimal places
+    rounded_prediction = round(float(prediction[0]), 2)
 
-    # Save the new entry and predicted value to an Excel sheet
     new_data = pd.DataFrame([input_data])
-    new_data['Predicted Shipping Cost'] = prediction
-
-    # Load the existing Excel file and append the new data
+    new_data['Predicted Shipping Cost'] = rounded_prediction
     try:
         df = pd.read_excel('predictions.xlsx')
-        # Wrap new_data in a list so it can be concatenated
         df = pd.concat([df, new_data], ignore_index=True)
     except FileNotFoundError:
-        df = new_data  # If file doesn't exist, create a new one
+        df = new_data
+    df.to_excel('predictions.xlsx', index=False)
 
-    df.to_excel('predictions.xlsx', index=False)  # Save to Excel
-
-    return jsonify({'prediction': prediction[0]})
+    return jsonify({'prediction': rounded_prediction})
 
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

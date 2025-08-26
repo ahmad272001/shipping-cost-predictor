@@ -42,7 +42,7 @@
             color: #555;
         }
         
-        input {
+        input, select {
             width: 100%;
             padding: 10px;
             border: 1px solid #ddd;
@@ -51,10 +51,19 @@
             box-sizing: border-box;
         }
         
-        input:focus {
+        input:focus, select:focus {
             outline: none;
             border-color: #007bff;
             box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+        }
+        
+        select {
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        select option {
+            padding: 10px;
         }
         
         button {
@@ -113,7 +122,18 @@
         <form id="predictionForm">
             <div class="form-group">
                 <label for="sign_type_broad_category">Sign Type:</label>
-                <input type="text" id="sign_type_broad_category" name="Sign Type Broad Category" required>
+                <select id="sign_type_broad_category" name="Sign Type Broad Category" required>
+                    <option value="">Select a sign type...</option>
+                    <option value="Halo lit Chanel letter sign">Halo lit Chanel letter sign</option>
+                    <option value="Flatcut Letters">Flatcut Letters</option>
+                    <option value="Blade Sign">Blade Sign</option>
+                    <option value="Fabricated Letters- Nonlit">Fabricated Letters- Nonlit</option>
+                    <option value="UV Acrylic Sign">UV Acrylic Sign</option>
+                    <option value="Halo lit Chanel letter sign with backboard">Halo lit Chanel letter sign with backboard</option>
+                    <option value="Facelit Channel letter">Facelit Channel letter</option>
+                    <option value="Lightbox">Lightbox</option>
+                    <option value="Push-thru Cabinet Sign">Push-thru Cabinet Sign</option>
+                </select>
             </div>
 
             <div class="form-group">
